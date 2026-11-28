@@ -104,7 +104,7 @@ namespace {
         auto slash = id.find('/');
         if (slash == std::string::npos || slash == 0) return "";
         auto prefix = id.substr(0, slash);
-        return Loader::get()->getModById(prefix) ? prefix : "";
+        return Loader::get()->getLoadedMod(prefix) ? prefix : "";
     }
 
     // First label text found in the subtree (buttons usually hold their text in a child label).
@@ -366,7 +366,7 @@ ApiResult modsList(matjson::Value const&) {
 ApiResult modSettingsGet(matjson::Value const& input) {
     auto id = text(input, "mod");
     if (id.empty()) return ApiResult::error(400, "Send ?mod=<mod id> (ids come from GET /mods)");
-    auto mod = Loader::get()->getModById(id);
+    auto mod = Loader::get()->getInstalledMod(id);
     if (!mod) return ApiResult::error(404, fmt::format("Mod \"{}\" is not installed", id));
     return ApiResult::ok(matjson::makeObject({{"mod", id}, {"settings", settingsJson(mod)}}));
 }
@@ -377,7 +377,7 @@ ApiResult modSettingsSet(matjson::Value const& input) {
     if (id.empty() || key.empty() || !input.contains("value")) {
         return ApiResult::error(400, "Send {\"mod\": \"mod.id\", \"key\": \"setting-key\", \"value\": ...}");
     }
-    auto mod = Loader::get()->getModById(id);
+    auto mod = Loader::get()->getInstalledMod(id);
     if (!mod) return ApiResult::error(404, fmt::format("Mod \"{}\" is not installed", id));
     if (mod == Mod::get()) return ApiResult::error(403, "GD AI Bridge does not change its own settings");
     if (!mod->isLoaded()) return ApiResult::error(409, fmt::format("Mod \"{}\" is not loaded (disabled or failed to load)", id));
@@ -582,7 +582,7 @@ ApiResult callCapability(matjson::Value const& input) {
     if (modId.empty() || capId.empty()) {
         return ApiResult::error(400, "Send {\"mod\": \"mod.id\", \"capability\": \"id\", \"input\": {...}}");
     }
-    auto mod = Loader::get()->getModById(modId);
+    auto mod = Loader::get()->getInstalledMod(modId);
     if (!mod) return ApiResult::error(404, fmt::format("Mod \"{}\" is not installed", modId));
     if (!mod->isLoaded() || !mod->isOrWillBeEnabled()) return ApiResult::error(409, fmt::format("Mod \"{}\" is not loaded", modId));
 
